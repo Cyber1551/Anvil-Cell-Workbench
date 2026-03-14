@@ -50,7 +50,6 @@ dependencies {
     //runtime('curse.maven:jei-238222:4538010')
     //runtime('net.minecraftforge:forge:1.12.2-14.23.5.2860:universal')
     deobfCompile("mezz.jei:jei_1.12.2:4.16.1.302")
-    implementation('mezz.jei:jei_1.12.2:4.16.1.302')
     //runtime('net.minecraftforge:forgeBin:1.12.2-14.23.5.2860')
     deobfCompile('curse.maven:ae2-extended-life-570458:5378163')
     //deobfCompile("curse.maven:gregtech-ce-unofficial-557242:4904269")

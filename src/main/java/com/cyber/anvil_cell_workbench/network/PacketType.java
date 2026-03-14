@@ -6,4 +6,5 @@ public enum PacketType {
     CopyMode,
     Fuzzy,
     CellName,
-    RenameMode}
+    RenameMode
+}

@@ -138,7 +138,6 @@ public class GuiAnvilCellWorkbench extends GuiUpgradeable {
         if (this.nameField != null) {
             this.nameField.drawTextBox();
         }
-
     }
 
     @Override
@@ -157,6 +156,7 @@ public class GuiAnvilCellWorkbench extends GuiUpgradeable {
             }
         }
 
+        this.fuzzyMode.set(this.cvb.getFuzzyMode());
         this.fuzzyMode.setVisibility(hasFuzzy);
     }
 
@@ -235,7 +235,6 @@ public class GuiAnvilCellWorkbench extends GuiUpgradeable {
 
     @Override
     protected void keyTyped(char character, int key) throws IOException {
-
         if (this.nameField.isFocused() && key == Keyboard.KEY_RETURN) {
             this.nameField.setFocused(false);
             return;
