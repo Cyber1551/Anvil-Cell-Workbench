@@ -79,10 +79,6 @@ public class CPacketValueConfig implements IMessage {
                         case RenameMode:
                             te.setRenameMode(RenameMode.valueOf(message.stringValue));
                             break;
-//                        case CopyCellName:
-//                            te.setCellName(message.copyStack, message.value);
-//                            break;
-
                     }
 
                     te.detectAndSendChanges();
