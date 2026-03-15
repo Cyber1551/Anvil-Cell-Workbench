@@ -4,6 +4,7 @@ public enum PacketType {
     Clear,
     Partition,
     CopyMode,
+    CopyTarget,
     Fuzzy,
     CellName,
     RenameMode

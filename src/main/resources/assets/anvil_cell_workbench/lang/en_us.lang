@@ -5,3 +5,8 @@ tile.anvil_cell_workbench:anvil_cell_workbench.name=Anvil Cell Workbench
 gui.anvil_cell_workbench.rename_mode.title=Rename Mode
 gui.anvil_cell_workbench.rename_mode.standard=Standard
 gui.anvil_cell_workbench.rename_mode.auto_focus=Auto Focus
+
+gui.anvil_cell_workbench.copy_target.title=Copy Target
+gui.anvil_cell_workbench.copy_target.name_and_items=Name & Items
+gui.anvil_cell_workbench.copy_target.name_only=Name Only
+gui.anvil_cell_workbench.copy_target.items_only=Items Only

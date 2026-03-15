@@ -12,6 +12,7 @@ import appeng.util.Platform;
 import com.cyber.anvil_cell_workbench.AnvilCellWorkbenchMod;
 import com.cyber.anvil_cell_workbench.common.container.ContainerAnvilCellWorkbench;
 import com.cyber.anvil_cell_workbench.common.tile.TileAnvilCellWorkbench;
+import com.cyber.anvil_cell_workbench.gui.widget.GuiCycleButtonWithTooltip;
 import com.cyber.anvil_cell_workbench.gui.widget.GuiToggleButtonWithTooltip;
 import com.cyber.anvil_cell_workbench.network.CPacketValueConfig;
 import com.cyber.anvil_cell_workbench.network.PacketType;
@@ -32,6 +33,7 @@ public class GuiAnvilCellWorkbench extends GuiUpgradeable {
     private GuiImgButton clear;
     private GuiImgButton partition;
     private GuiToggleButton copyMode;
+    private GuiCycleButtonWithTooltip copyTarget;
     private MEGuiTextField nameField;
     private GuiToggleButtonWithTooltip renameMode;
 
@@ -70,17 +72,33 @@ public class GuiAnvilCellWorkbench extends GuiUpgradeable {
         this.clear = new GuiImgButton(this.guiLeft - 18, this.guiTop + 8, Settings.ACTIONS, ActionItems.CLOSE);
         this.partition = new GuiImgButton(this.guiLeft - 18, this.guiTop + 28, Settings.ACTIONS, ActionItems.WRENCH);
         this.copyMode = new GuiToggleButton(this.guiLeft - 18, this.guiTop + 48, 11 * 16 + 5, 12 * 16 + 5, GuiText.CopyMode.getLocal(), GuiText.CopyModeDesc.getLocal());
-        this.fuzzyMode = new GuiImgButton(this.guiLeft - 18, this.guiTop + 88, Settings.FUZZY_MODE, FuzzyMode.IGNORE_ALL);
+
+        final String COPY_TARGET_TITLE = "gui.anvil_cell_workbench.copy_target.title";
+        this.copyTarget = new GuiCycleButtonWithTooltip(this.guiLeft - (18 * 2), this.guiTop + 48,
+                new int[] {
+                        1 * 16 + 4, // Name & Items
+                        4 * 16 + 0, // Name Only
+                        3 * 16 + 7  // Items Only
+                },
+                COPY_TARGET_TITLE,
+                new String[] {
+                        "gui.anvil_cell_workbench.copy_target.name_and_items",
+                        "gui.anvil_cell_workbench.copy_target.name_only",
+                        "gui.anvil_cell_workbench.copy_target.items_only"
+                });
 
         final String RENAME_MODE_TITLE = "gui.anvil_cell_workbench.rename_mode.title";
         final String RENAME_MODE_STANDARD = "gui.anvil_cell_workbench.rename_mode.standard";
         final String RENAME_MODE_AUTO_FOCUS = "gui.anvil_cell_workbench.rename_mode.auto_focus";
         this.renameMode = new GuiToggleButtonWithTooltip(this.guiLeft - 18, this.guiTop + 68, 2 * 16 + 4, 2 * 16 + 3, RENAME_MODE_TITLE, RENAME_MODE_STANDARD, RENAME_MODE_AUTO_FOCUS);
 
+        this.fuzzyMode = new GuiImgButton(this.guiLeft - 18, this.guiTop + 88, Settings.FUZZY_MODE, FuzzyMode.IGNORE_ALL);
+
         this.buttonList.add(this.fuzzyMode);
         this.buttonList.add(this.partition);
         this.buttonList.add(this.clear);
         this.buttonList.add(this.copyMode);
+        this.buttonList.add(this.copyTarget);
         this.buttonList.add(this.renameMode);
     }
 
@@ -142,7 +160,12 @@ public class GuiAnvilCellWorkbench extends GuiUpgradeable {
 
     @Override
     protected void handleButtonVisibility() {
-        this.copyMode.setState(this.workbench.getCopyMode() == CopyMode.CLEAR_ON_REMOVE);
+        final boolean isCopyEnabled = this.workbench.getCopyMode() == CopyMode.KEEP_ON_REMOVE;
+
+        this.copyMode.setState(!isCopyEnabled);
+        this.copyTarget.setVisibility(isCopyEnabled);
+        this.copyTarget.setState(this.workbench.getCopyTarget().ordinal());
+
         this.renameMode.setState(this.workbench.renameMode == RenameMode.Standard);
 
         boolean hasFuzzy = false;
@@ -166,7 +189,11 @@ public class GuiAnvilCellWorkbench extends GuiUpgradeable {
         boolean showNameTextbox = this.workbench.hasCell() || isInCopyMode;
 
         this.nameField.setVisible(showNameTextbox);
-        this.nameField.setText(this.workbench.getCustomNameText());
+
+        final String serverText = this.workbench.getCustomNameText();
+        if (!this.nameField.getText().equals(serverText)) {
+            this.nameField.setText(serverText);
+        }
     }
 
     @Override
@@ -203,6 +230,11 @@ public class GuiAnvilCellWorkbench extends GuiUpgradeable {
                 FuzzyMode fz = (FuzzyMode)this.fuzzyMode.getCurrentValue();
                 fz = Platform.rotateEnum(fz, backwards, Settings.FUZZY_MODE.getPossibleValues());
                 AnvilCellWorkbenchMod.proxy.netHandler.sendToServer(new CPacketValueConfig(PacketType.Fuzzy, fz.name()));
+            } else if (btn == this.copyTarget) {
+                CopyTarget ct = this.workbench.getCopyTarget();
+                ct = Platform.nextEnum(ct);
+                this.workbench.setCopyTarget(ct);
+                AnvilCellWorkbenchMod.proxy.netHandler.sendToServer(new CPacketValueConfig(PacketType.CopyTarget, ct.name()));
             } else if (btn == this.renameMode) {
                 RenameMode rnMode = Platform.nextEnum(this.workbench.renameMode);
                 this.workbench.setRenameMode(rnMode);
