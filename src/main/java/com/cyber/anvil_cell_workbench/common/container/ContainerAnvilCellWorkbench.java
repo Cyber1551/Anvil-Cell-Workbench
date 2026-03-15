@@ -22,6 +22,7 @@ import appeng.util.inv.WrapperSupplierItemHandler;
 import appeng.util.iterators.NullIterator;
 import com.cyber.anvil_cell_workbench.AnvilCellWorkbenchMod;
 import com.cyber.anvil_cell_workbench.common.tile.TileAnvilCellWorkbench;
+import com.cyber.anvil_cell_workbench.gui.CopyTarget;
 import com.cyber.anvil_cell_workbench.gui.RenameMode;
 import com.cyber.anvil_cell_workbench.network.CPacketValueConfig;
 import com.cyber.anvil_cell_workbench.network.PacketType;
@@ -46,6 +47,9 @@ public class ContainerAnvilCellWorkbench extends ContainerUpgradeable {
 
     @GuiSync(555)
     public RenameMode renameMode = RenameMode.Standard;
+
+    @GuiSync(556)
+    public CopyTarget copyTarget = CopyTarget.NAME_AND_ITEMS;
 
     public ContainerAnvilCellWorkbench(final InventoryPlayer ip, final TileAnvilCellWorkbench te) {
         super(ip, te);
@@ -156,6 +160,7 @@ public class ContainerAnvilCellWorkbench extends ContainerUpgradeable {
             this.setCopyMode(this.getWorkbenchCopyMode());
             this.setFuzzyMode(this.getWorkbenchFuzzyMode());
             this.renameMode = this.workbench.renameMode;
+            this.copyTarget = this.workbench.copyTarget;
         }
 
         this.prevStack = is;
@@ -178,6 +183,9 @@ public class ContainerAnvilCellWorkbench extends ContainerUpgradeable {
         if (field.equals("copyMode")) {
             this.workbench.getConfigManager().putSetting(Settings.COPY_MODE, this.getCopyMode());
         }
+        if (field.equals("copyTarget")) {
+            this.workbench.copyTarget = this.copyTarget;
+        }
 
         super.onUpdate(field, oldValue, newValue);
     }
@@ -185,10 +193,6 @@ public class ContainerAnvilCellWorkbench extends ContainerUpgradeable {
     public void clear() {
         ItemHandlerUtil.clear(this.getUpgradeable().getInventoryByName("config"));
         this.workbench.clearCellName();
-        if (this.copyMode == CopyMode.CLEAR_ON_REMOVE) {
-            final ItemStack is = this.workbench.getCellItemStack();
-            this.workbench.setCustomNameText(is.getDisplayName());
-        }
         this.detectAndSendChanges();
     }
 
@@ -236,7 +240,7 @@ public class ContainerAnvilCellWorkbench extends ContainerUpgradeable {
         if (itemStack.isEmpty()) return;
 
         if (this.getWorkbenchCopyMode() == CopyMode.KEEP_ON_REMOVE) {
-            itemStack.setStackDisplayName(this.getCustomNameText());
+            this.workbench.setCellName(itemStack, this.getCustomNameText());
             AnvilCellWorkbenchMod.proxy.netHandler.sendToServer(new CPacketValueConfig(PacketType.CellName, this.getCustomNameText()));
         }
     }
@@ -247,6 +251,20 @@ public class ContainerAnvilCellWorkbench extends ContainerUpgradeable {
 
     public void setCopyMode(final CopyMode copyMode) {
         this.copyMode = copyMode;
+    }
+
+    public CopyTarget getCopyTarget() {
+        return this.copyTarget;
+    }
+
+    public void setCopyTarget(final CopyTarget copyTarget) {
+        this.copyTarget = copyTarget;
+        this.workbench.copyTarget = copyTarget;
+    }
+
+    public void nextCopyTarget() {
+        CopyTarget next = Platform.nextEnum(this.copyTarget);
+        this.setCopyTarget(next);
     }
 
 }

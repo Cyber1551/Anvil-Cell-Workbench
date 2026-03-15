@@ -2,6 +2,7 @@ package com.cyber.anvil_cell_workbench.network;
 
 import appeng.api.config.FuzzyMode;
 import com.cyber.anvil_cell_workbench.common.container.ContainerAnvilCellWorkbench;
+import com.cyber.anvil_cell_workbench.gui.CopyTarget;
 import com.cyber.anvil_cell_workbench.gui.RenameMode;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -66,6 +67,9 @@ public class CPacketValueConfig implements IMessage {
                             break;
                         case CopyMode:
                             te.nextWorkBenchCopyMode();
+                            break;
+                        case CopyTarget:
+                            te.setCopyTarget(CopyTarget.valueOf(message.stringValue));
                             break;
                         case Partition:
                             te.partition();

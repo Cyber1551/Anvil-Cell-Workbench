@@ -15,6 +15,7 @@ import appeng.util.Platform;
 import appeng.util.helpers.ItemHandlerUtil;
 import appeng.util.inv.IAEAppEngInventory;
 import appeng.util.inv.InvOperation;
+import com.cyber.anvil_cell_workbench.gui.CopyTarget;
 import com.cyber.anvil_cell_workbench.gui.RenameMode;
 import com.cyber.anvil_cell_workbench.util.TextUtils;
 import net.minecraft.item.ItemStack;
@@ -41,6 +42,7 @@ public class TileAnvilCellWorkbench extends AEBaseTile implements IUpgradeableHo
     private boolean locked = false;
 
     public RenameMode renameMode = RenameMode.Standard;
+    public CopyTarget copyTarget = CopyTarget.NAME_AND_ITEMS;
 
     public TileAnvilCellWorkbench() {
         this.manager.registerSetting(Settings.COPY_MODE, CopyMode.CLEAR_ON_REMOVE);
@@ -66,13 +68,30 @@ public class TileAnvilCellWorkbench extends AEBaseTile implements IUpgradeableHo
 
     public void setCellName(ItemStack itemStack, String cellCustomName) {
         if (itemStack.isEmpty()) return;
+
+        // Temporarily clear any existing custom name to get the true original display name
+        boolean hadCustomName = itemStack.hasDisplayName();
+        if (hadCustomName) {
+            itemStack.clearCustomName();
+        }
+
+        String strippedCustomName = net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(cellCustomName);
+        String originalName = net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(itemStack.getDisplayName());
+
+        if (java.util.Objects.equals(strippedCustomName, originalName)) {
+            // if the new name matches the original item name, don't set as custom to avoid unnecessary italics
+            return;
+        }
+
         itemStack.setStackDisplayName(cellCustomName);
     }
 
     public void clearCellName() {
         final ItemStack cell = this.getCellItemStack();
         if (cell.isEmpty()) return;
+
         cell.clearCustomName();
+        setCustomNameText(cell.getDisplayName());
     }
 
     public IItemHandler getCellUpgradeInventory() {
@@ -118,6 +137,7 @@ public class TileAnvilCellWorkbench extends AEBaseTile implements IUpgradeableHo
         this.manager.writeToNBT(data);
         data.setString("customNameText", this.customNameText);
         data.setInteger("renameMode", this.renameMode.ordinal());
+        data.setInteger("copyTarget", this.copyTarget.ordinal());
         return data;
     }
 
@@ -129,6 +149,9 @@ public class TileAnvilCellWorkbench extends AEBaseTile implements IUpgradeableHo
         this.manager.readFromNBT(data);
         this.customNameText = data.getString("customNameText");
         this.renameMode = RenameMode.values()[data.getInteger("renameMode")];
+        if (data.hasKey("copyTarget")) {
+            this.copyTarget = CopyTarget.values()[data.getInteger("copyTarget")];
+        }
     }
 
     @Override
@@ -189,6 +212,12 @@ public class TileAnvilCellWorkbench extends AEBaseTile implements IUpgradeableHo
             for (int i = 0; i < this.config.getSlots(); i++) {
                 this.config.setStackInSlot(i, configInventory.getStackInSlot(i));
             }
+        } else if (this.manager.getSetting(Settings.COPY_MODE) == CopyMode.KEEP_ON_REMOVE
+                && this.copyTarget == CopyTarget.NAME_ONLY) {
+            // NAME_ONLY: don't copy config items to the new cell
+            for (int i = 0; i < this.config.getSlots(); i++) {
+                this.config.setStackInSlot(i, configInventory.getStackInSlot(i));
+            }
         } else {
             ItemHandlerUtil.copy(this.config, configInventory, false);
         }
@@ -206,6 +235,8 @@ public class TileAnvilCellWorkbench extends AEBaseTile implements IUpgradeableHo
     private void clearOrResetConfiguration() {
         if (this.manager.getSetting(Settings.COPY_MODE) == CopyMode.CLEAR_ON_REMOVE) {
             clearAllConfigSlots();
+        } else if (this.copyTarget == CopyTarget.NAME_ONLY) {
+            clearAllConfigSlots();
         }
     }
 
@@ -218,7 +249,15 @@ public class TileAnvilCellWorkbench extends AEBaseTile implements IUpgradeableHo
 
     private void updateCellName(final ItemStack newStack, final ItemStack removedStack) {
         if (Platform.isClient() && !newStack.isItemEqual(removedStack) && !newStack.isEmpty()) {
-            this.setCustomNameText(newStack.getDisplayName());
+            if (this.manager.getSetting(Settings.COPY_MODE) == CopyMode.KEEP_ON_REMOVE && !this.customNameText.trim().isEmpty()) {
+                if (this.copyTarget == CopyTarget.NAME_AND_ITEMS || this.copyTarget == CopyTarget.NAME_ONLY) {
+                    setCellName(newStack, this.customNameText);
+                } else {
+                    this.setCustomNameText(newStack.getDisplayName());
+                }
+            } else {
+                this.setCustomNameText(newStack.getDisplayName());
+            }
         }
     }
 
